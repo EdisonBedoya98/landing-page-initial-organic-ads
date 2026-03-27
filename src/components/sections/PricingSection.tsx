@@ -5,7 +5,24 @@ import AnimatedReveal from '../ui/AnimatedReveal'
 import Tilt3DCard from '../ui/Tilt3DCard'
 import Button from '../ui/Button'
 
-const plans = [
+interface PlanFeature {
+  text: string
+  included: boolean
+  premium?: boolean
+}
+
+const plans: {
+  name: string
+  price: string
+  period: string
+  description: string
+  borderClass: string
+  badge?: string
+  features: PlanFeature[]
+  cta: string
+  ctaVariant: 'primary' | 'secondary' | 'ghost' | 'dark'
+  highlighted: boolean
+}[] = [
   {
     name: 'Starter',
     price: 'Free',
