@@ -2,7 +2,7 @@ import { Dumbbell, Zap, Leaf, Footprints, ArrowRight } from 'lucide-react'
 import SectionHeading from '../ui/SectionHeading'
 import AnimatedReveal from '../ui/AnimatedReveal'
 
-const iconMap: Record<string, React.ElementType> = {
+const iconMap: Record<string, typeof Dumbbell> = {
   dumbbell: Dumbbell,
   zap: Zap,
   leaf: Leaf,
