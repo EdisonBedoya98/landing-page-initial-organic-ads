@@ -33,10 +33,10 @@ class BlobMaterial extends THREE.ShaderMaterial {
     super({
       uniforms: {
         uTime: { value: 0 },
-        uColorTop: { value: new THREE.Color('#FF8C42') },     // warm orange
-        uColorMid: { value: new THREE.Color('#FF6B9D') },     // pink
-        uColorBottom: { value: new THREE.Color('#A855F7') },   // purple
-        uFresnelColor: { value: new THREE.Color('#C084FC') },  // light purple fresnel
+        uColorTop: { value: new THREE.Color('#FF5500') },     // vivid orange
+        uColorMid: { value: new THREE.Color('#FF2D7B') },     // hot pink
+        uColorBottom: { value: new THREE.Color('#8B00FF') },   // electric purple
+        uFresnelColor: { value: new THREE.Color('#00D4FF') },  // cyan fresnel
         uLightPos: { value: new THREE.Vector3(3, 4, 5) },
       },
       vertexShader: /* glsl */ `
@@ -97,25 +97,27 @@ class BlobMaterial extends THREE.ShaderMaterial {
           float dispColor = vDisplacement * 4.0;
           baseColor = mix(baseColor, uColorBottom, clamp(dispColor, 0.0, 0.3));
 
-          // Combine
-          vec3 ambient = baseColor * 0.35;
-          vec3 diff = baseColor * diffuse * 0.65;
-          vec3 spec = vec3(1.0) * specular * 0.6;
-          vec3 fresnelContrib = uFresnelColor * fresnel * 0.7;
-          vec3 sssContrib = uColorTop * sss;
+          // Combine — punchy, saturated
+          vec3 ambient = baseColor * 0.4;
+          vec3 diff = baseColor * diffuse * 0.7;
+          vec3 spec = vec3(1.0, 0.95, 0.9) * specular * 0.9;
+          vec3 fresnelContrib = uFresnelColor * fresnel * 1.0;
+          vec3 sssContrib = uColorTop * sss * 1.2;
 
           vec3 finalColor = ambient + diff + spec + fresnelContrib + sssContrib;
 
-          // Slight rim light from opposite side
-          vec3 rimDir = normalize(vec3(-2.0, -1.0, 3.0) - vWorldPosition);
-          float rim = pow(1.0 - max(dot(vNormal, viewDir), 0.0), 2.0);
-          finalColor += uColorBottom * rim * 0.15;
+          // Rim light — vivid
+          float rim = pow(1.0 - max(dot(vNormal, viewDir), 0.0), 2.5);
+          finalColor += mix(uColorBottom, uFresnelColor, rim) * rim * 0.3;
 
-          // Tone mapping
-          finalColor = finalColor / (finalColor + vec3(1.0));
-          finalColor = pow(finalColor, vec3(1.0 / 2.2));
+          // Boost saturation
+          float lum = dot(finalColor, vec3(0.299, 0.587, 0.114));
+          finalColor = mix(vec3(lum), finalColor, 1.4);
 
-          gl_FragColor = vec4(finalColor, 0.95);
+          // Soft clamp instead of heavy tone mapping
+          finalColor = clamp(finalColor, 0.0, 1.0);
+
+          gl_FragColor = vec4(finalColor, 0.78);
         }
       `,
       transparent: true,
@@ -207,42 +209,48 @@ function HexDumbbell() {
 
   const hexGeo = useMemo(() => createHexHeadGeometry(), [])
 
-  // Rubber matte black for heads
+  // Rubber dark heads — brighter so visible through blob
   const rubberMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#1a1a1a',
-    metalness: 0.05,
-    roughness: 0.85,
-    envMapIntensity: 0.4,
+    color: '#2a2a2a',
+    metalness: 0.15,
+    roughness: 0.7,
+    envMapIntensity: 1.5,
+    emissive: new THREE.Color('#1a1a1a'),
+    emissiveIntensity: 0.3,
   }), [])
 
-  // Chrome for the bar
+  // Chrome bar — very reflective
   const chromeMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#d4d4d8',
+    color: '#ffffff',
     metalness: 0.98,
-    roughness: 0.08,
-    envMapIntensity: 3,
+    roughness: 0.03,
+    envMapIntensity: 4,
+    emissive: new THREE.Color('#aaaaaa'),
+    emissiveIntensity: 0.2,
   }), [])
 
-  // Knurled grip (slightly rougher chrome)
+  // Knurled grip
   const knurlMat = useMemo(() => new THREE.MeshStandardMaterial({
-    color: '#c0c0c0',
-    metalness: 0.9,
-    roughness: 0.35,
-    envMapIntensity: 2,
+    color: '#e0e0e0',
+    metalness: 0.92,
+    roughness: 0.25,
+    envMapIntensity: 3,
+    emissive: new THREE.Color('#888888'),
+    emissiveIntensity: 0.15,
   }), [])
 
   useFrame(({ clock }) => {
     if (!groupRef.current) return
     const t = clock.getElapsedTime()
-    groupRef.current.rotation.z = Math.sin(t * 0.35) * 0.2 + 0.4
-    groupRef.current.rotation.x = Math.cos(t * 0.2) * 0.08
-    groupRef.current.rotation.y = Math.sin(t * 0.15) * 0.1
+    groupRef.current.rotation.z = Math.sin(t * 0.35) * 0.15 + (20 * Math.PI / 180)
+    groupRef.current.rotation.x = Math.cos(t * 0.2) * 0.1
+    groupRef.current.rotation.y = Math.sin(t * 0.15) * 0.12
     groupRef.current.position.y = Math.sin(t * 0.5) * 0.05
   })
 
   return (
     <Float speed={1.2} rotationIntensity={0.15} floatIntensity={0.25}>
-      <group ref={groupRef} scale={0.35}>
+      <group ref={groupRef} scale={0.85}>
         {/* Chrome bar (full length) */}
         <mesh material={chromeMat} rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.055, 0.055, 2.2, 20]} />
@@ -288,12 +296,13 @@ function HexDumbbell() {
 function Scene() {
   return (
     <>
-      <ambientLight intensity={0.5} color="#e8d5f5" />
-      <directionalLight position={[5, 6, 4]} intensity={1.8} color="#fff5eb" />
-      <directionalLight position={[-4, -2, 6]} intensity={0.8} color="#d8b4fe" />
-      <pointLight position={[0, 4, 2]} intensity={1.2} color="#fb923c" distance={12} />
-      <pointLight position={[-3, -3, 3]} intensity={0.6} color="#a855f7" distance={10} />
-      <pointLight position={[3, -1, -2]} intensity={0.4} color="#f472b6" distance={8} />
+      <ambientLight intensity={0.4} color="#f0e0ff" />
+      <directionalLight position={[5, 6, 4]} intensity={2.2} color="#fff0e0" />
+      <directionalLight position={[-4, -2, 6]} intensity={1.2} color="#c084fc" />
+      <pointLight position={[0, 5, 2]} intensity={1.8} color="#ff6600" distance={14} />
+      <pointLight position={[-3, -3, 3]} intensity={1.0} color="#8b00ff" distance={12} />
+      <pointLight position={[3, -1, -2]} intensity={0.8} color="#ff2d7b" distance={10} />
+      <pointLight position={[0, -4, 4]} intensity={0.5} color="#00d4ff" distance={10} />
 
       <MorphingBlob />
       <HexDumbbell />
@@ -302,9 +311,9 @@ function Scene() {
 
       <EffectComposer multisampling={0}>
         <Bloom
-          luminanceThreshold={0.7}
-          luminanceSmoothing={0.95}
-          intensity={0.35}
+          luminanceThreshold={0.55}
+          luminanceSmoothing={0.9}
+          intensity={0.5}
           mipmapBlur
         />
       </EffectComposer>

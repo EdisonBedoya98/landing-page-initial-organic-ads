@@ -5,7 +5,7 @@ const BlobScene = lazy(() => import('../three/BlobScene'))
 
 export default function HeroSection() {
   return (
-    <section className="relative h-screen flex items-center justify-center overflow-hidden bg-[#8B8FC7]">
+    <section className="relative h-screen flex items-center justify-center overflow-hidden bg-[#4A1D96]">
       {/* Full-screen 3D Blob */}
       <div className="absolute inset-0 z-0">
         <Suspense
